@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
+  <meta charset="UTF-8" />
   <title>Estoque de Carros - GERAÇÃO</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <style>
@@ -17,12 +17,13 @@
       color: white;
       padding: 10px;
       border-radius: 5px;
+      margin-bottom: 10px;
     }
 
     table {
       border-collapse: collapse;
       width: 100%;
-      margin-top: 20px;
+      margin-top: 10px;
     }
 
     th {
@@ -34,11 +35,27 @@
     td {
       border: 1px solid #ccc;
       padding: 8px;
+      vertical-align: middle;
     }
 
-    select, input[type="text"] {
+    td.editavel {
+      cursor: pointer;
+      background-color: #fef3d1;
+      user-select: none;
+      text-align: center;
+      font-weight: bold;
+    }
+
+    td.editavel:hover {
+      background-color: #fff1ba;
+    }
+
+    input[type="text"], select {
       margin-right: 10px;
       padding: 6px;
+      min-width: 120px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
     }
 
     button {
@@ -47,24 +64,31 @@
       border: none;
       border-radius: 4px;
       cursor: pointer;
+      font-weight: bold;
+      color: #000;
     }
 
     button:hover {
       background-color: #c19e2d;
     }
 
-    #formAdicionar, #filtros {
+    #filtros, #busca, #formAdicionar {
       margin-top: 20px;
     }
 
-    td.editavel {
-      cursor: pointer;
-      background-color: #fef3d1;
+    label {
+      font-weight: bold;
+      margin-right: 5px;
     }
 
-    td.editavel:hover {
-      background-color: #fff1ba;
+    #busca {
+      margin-top: 10px;
     }
+
+    #busca input {
+      width: 250px;
+    }
+
   </style>
 </head>
 <body>
@@ -76,20 +100,26 @@
 
   <div id="filtros">
     <h3>Filtros:</h3>
-    <label>ResumoPátio:</label>
+    <label for="filtroResumoPatio">ResumoPátio:</label>
     <select id="filtroResumoPatio"><option value="">Todos</option></select>
 
-    <label>Pátio:</label>
+    <label for="filtroPatio">Pátio:</label>
     <select id="filtroPatio"><option value="">Todos</option></select>
 
-    <label>Cor:</label>
+    <label for="filtroCor">Cor:</label>
     <select id="filtroCor"><option value="">Todas</option></select>
+
+    <label for="filtroLoja">Loja (Sim):</label>
+    <select id="filtroLoja">
+      <option value="">Todos</option>
+      <option value="Sim">Só Sim</option>
+    </select>
   </div>
+
   <div id="busca">
-    <label>🔍 Pesquisar:</label>
-    <input type="text" id="campoBusca" placeholder="Digite para filtrar...">
+    <label for="campoBusca">🔍 Pesquisar:</label>
+    <input type="text" id="campoBusca" placeholder="Digite para filtrar..." />
   </div>
-  
 
   <table id="tabelaCarros">
     <thead>
@@ -109,15 +139,15 @@
 
   <h3>Adicionar Novo Carro</h3>
   <form id="formAdicionar">
-    <input type="text" id="novoResumoPatio" placeholder="ResumoPátio">
-    <input type="text" id="novoPatio" placeholder="Pátio">
-    <input type="text" id="novoModelo" placeholder="Modelo">
-    <input type="text" id="novoPlaca" placeholder="Placa">
-    <input type="text" id="novoDMod" placeholder="Ano/Modelo">
-    <input type="text" id="novoCor" placeholder="Cor">
+    <input type="text" id="novoResumoPatio" placeholder="ResumoPátio" />
+    <input type="text" id="novoPatio" placeholder="Pátio" />
+    <input type="text" id="novoModelo" placeholder="Modelo" />
+    <input type="text" id="novoPlaca" placeholder="Placa" />
+    <input type="text" id="novoDMod" placeholder="Ano/Modelo" />
+    <input type="text" id="novoCor" placeholder="Cor" />
     <select id="novoLoja">
       <option value="Sim">Sim</option>
-      <option value="Não" selected>Não</option>
+      <option value="" selected>Vazio</option>
     </select>
     <button type="submit">Adicionar</button>
   </form>
@@ -125,6 +155,7 @@
   <script>
     let dadosCarros = [];
 
+    // Leitura do Excel
     document.getElementById('inputExcel').addEventListener('change', function(e) {
       const reader = new FileReader();
       reader.onload = function(e) {
@@ -141,7 +172,7 @@
           'Placa': carro['Placa'] || '',
           'dMod': carro['dMod'] || '',
           'Cor': carro['Cor'] || '',
-          'Loja': carro['Loja'] || 'Não'
+          'Loja': carro['Loja'] || ''
         }));
 
         popularFiltros();
@@ -150,8 +181,12 @@
       reader.readAsArrayBuffer(e.target.files[0]);
     });
 
+    // Preenche selects de filtro
     function popularFiltros() {
-      const unicos = (campo) => [...new Set(dadosCarros.map(c => c[campo]).filter(Boolean))].sort();
+      function unicos(campo) {
+        return [...new Set(dadosCarros.map(c => c[campo]).filter(Boolean))].sort();
+      }
+
       preencherSelect('filtroResumoPatio', unicos('ResumoPátio'));
       preencherSelect('filtroPatio', unicos('Pátio'));
       preencherSelect('filtroCor', unicos('Cor'));
@@ -159,6 +194,7 @@
 
     function preencherSelect(id, valores) {
       const select = document.getElementById(id);
+      const valorAtual = select.value;
       select.innerHTML = `<option value="">Todos</option>`;
       valores.forEach(valor => {
         const opt = document.createElement('option');
@@ -166,48 +202,70 @@
         opt.textContent = valor;
         select.appendChild(opt);
       });
-      select.addEventListener('change', atualizarTabela);
+      select.value = valorAtual || '';
+      select.onchange = atualizarTabela;
     }
 
+    // Atualiza a tabela com filtros e busca
     function atualizarTabela() {
-      const filtroResumoPatio = document.getElementById('filtroResumoPatio').value;
-      const filtroPatio = document.getElementById('filtroPatio').value;
-      const filtroCor = document.getElementById('filtroCor').value;
+  const filtroResumoPatio = document.getElementById('filtroResumoPatio').value;
+  const filtroPatio = document.getElementById('filtroPatio').value;
+  const filtroCor = document.getElementById('filtroCor').value;
+  const filtroLoja = document.getElementById('filtroLoja').value;
+  const textoBusca = document.getElementById('campoBusca').value.toLowerCase();
 
-      const tbody = document.querySelector('#tabelaCarros tbody');
-      tbody.innerHTML = '';
+  const tbody = document.querySelector('#tabelaCarros tbody');
+  tbody.innerHTML = '';
 
-      const filtrado = dadosCarros.filter(carro =>
-        (!filtroResumoPatio || carro['ResumoPátio'] === filtroResumoPatio) &&
-        (!filtroPatio || carro['Pátio'] === filtroPatio) &&
-        (!filtroCor || carro['Cor'] === filtroCor)
-      );
+  // Filtra os dados
+  const filtrado = dadosCarros.filter(carro => {
+    const lojaMatch = filtroLoja === '' || (filtroLoja === 'Sim' && carro['Loja'] === 'Sim');
+    const buscaMatch =
+      !textoBusca ||
+      carro['Modelo'].toLowerCase().includes(textoBusca) ||
+      carro['Placa'].toLowerCase().includes(textoBusca) ||
+      carro['Cor'].toLowerCase().includes(textoBusca) ||
+      carro['ResumoPátio'].toLowerCase().includes(textoBusca) ||
+      carro['Pátio'].toLowerCase().includes(textoBusca);
+    return (
+      (!filtroResumoPatio || carro['ResumoPátio'] === filtroResumoPatio) &&
+      (!filtroPatio || carro['Pátio'] === filtroPatio) &&
+      (!filtroCor || carro['Cor'] === filtroCor) &&
+      lojaMatch &&
+      buscaMatch
+    );
+  });
 
-      filtrado.forEach((carro, index) => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${carro['ResumoPátio']}</td>
-          <td>${carro['Pátio']}</td>
-          <td>${carro['Modelo']}</td>
-          <td>${carro['Placa']}</td>
-          <td>${carro['dMod']}</td>
-          <td>${carro['Cor']}</td>
-          <td class="editavel" data-index="${index}">${carro['Loja']}</td>
-          <td><button onclick="excluirCarro(${index})">Excluir</button></td>
-        `;
-        tbody.appendChild(tr);
-      });
+  filtrado.forEach((carro, indexFiltrado) => {
+    // Encontrar o índice do carro no array original dadosCarros
+    const indexOriginal = dadosCarros.indexOf(carro);
 
-      document.querySelectorAll('.editavel').forEach(cell => {
-        cell.addEventListener('click', function () {
-          const idx = this.getAttribute('data-index');
-          dadosCarros[idx]['Loja'] = dadosCarros[idx]['Loja'] === 'Sim' ? 'Não' : 'Sim';
-          atualizarTabela();
-        });
-      });
-    }
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${carro['ResumoPátio']}</td>
+      <td>${carro['Pátio']}</td>
+      <td>${carro['Modelo']}</td>
+      <td>${carro['Placa']}</td>
+      <td>${carro['dMod']}</td>
+      <td>${carro['Cor']}</td>
+      <td class="editavel" data-index="${indexOriginal}">${carro['Loja']}</td>
+      <td><button onclick="excluirCarro(${indexOriginal})">Excluir</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
 
-    document.getElementById('formAdicionar').addEventListener('submit', function(e) {
+  // Evento para alternar "Sim" / vazio no campo Loja, usando índice original
+  document.querySelectorAll('.editavel').forEach(cell => {
+    cell.addEventListener('click', function () {
+      const idx = this.getAttribute('data-index');
+      dadosCarros[idx]['Loja'] = dadosCarros[idx]['Loja'] === 'Sim' ? '' : 'Sim';
+      atualizarTabela();
+    });
+  });
+}
+
+    // Adicionar novo carro
+    document.getElementById('formAdicionar').addEventListener('submit', function (e) {
       e.preventDefault();
 
       const novo = {
@@ -226,6 +284,7 @@
       this.reset();
     });
 
+    // Excluir carro
     function excluirCarro(index) {
       if (confirm("Tem certeza que deseja excluir este carro?")) {
         dadosCarros.splice(index, 1);
@@ -233,65 +292,20 @@
       }
     }
 
+    // Exportar para Excel
     function exportarExcel() {
       const ws = XLSX.utils.json_to_sheet(dadosCarros);
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Estoque");
       XLSX.writeFile(wb, "estoque_atualizado.xlsx");
     }
-    function atualizarTabela() {
-  const filtroResumoPatio = document.getElementById('filtroResumoPatio').value;
-  const filtroPatio = document.getElementById('filtroPatio').value;
-  const filtroCor = document.getElementById('filtroCor').value;
-  const textoBusca = document.getElementById('campoBusca')?.value.toLowerCase() || '';
 
-  const tbody = document.querySelector('#tabelaCarros tbody');
-  tbody.innerHTML = '';
-
-  const filtrado = dadosCarros.filter(carro =>
-    (!filtroResumoPatio || carro['ResumoPátio'] === filtroResumoPatio) &&
-    (!filtroPatio || carro['Pátio'] === filtroPatio) &&
-    (!filtroCor || carro['Cor'] === filtroCor) &&
-    (!textoBusca || (
-      carro['Modelo'].toLowerCase().includes(textoBusca) ||
-      carro['Placa'].toLowerCase().includes(textoBusca) ||
-      carro['Cor'].toLowerCase().includes(textoBusca) ||
-      carro['ResumoPátio'].toLowerCase().includes(textoBusca) ||
-      carro['Pátio'].toLowerCase().includes(textoBusca)
-    ))
-  );
-
-  filtrado.forEach((carro, index) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${carro['ResumoPátio']}</td>
-      <td>${carro['Pátio']}</td>
-      <td>${carro['Modelo']}</td>
-      <td>${carro['Placa']}</td>
-      <td>${carro['dMod']}</td>
-      <td>${carro['Cor']}</td>
-      <td class="editavel" data-index="${index}">${carro['Loja']}</td>
-      <td><button onclick="excluirCarro(${index})">Excluir</button></td>
-    `;
-    tbody.appendChild(tr);
-  });
-
-  document.querySelectorAll('.editavel').forEach(cell => {
-    cell.addEventListener('click', function () {
-      const idx = this.getAttribute('data-index');
-      dadosCarros[idx]['Loja'] = dadosCarros[idx]['Loja'] === 'Sim' ? 'Não' : 'Sim';
-      atualizarTabela();
-    });
-  });
-}
-document.getElementById('campoBusca').addEventListener('input', atualizarTabela);
-document.querySelectorAll('.editavel').forEach(cell => {
-  cell.addEventListener('click', function () {
-    const idx = this.getAttribute('data-index');
-    dadosCarros[idx]['Loja'] = dadosCarros[idx]['Loja'] === 'Sim' ? '' : 'Sim';
-    atualizarTabela();
-  });
-});
+    // Eventos de filtro e busca
+    document.getElementById('filtroResumoPatio').addEventListener('change', atualizarTabela);
+    document.getElementById('filtroPatio').addEventListener('change', atualizarTabela);
+    document.getElementById('filtroCor').addEventListener('change', atualizarTabela);
+    document.getElementById('filtroLoja').addEventListener('change', atualizarTabela);
+    document.getElementById('campoBusca').addEventListener('input', atualizarTabela);
 
   </script>
 </body>
