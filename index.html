@@ -27,9 +27,7 @@
       border-collapse: collapse;
       width: 100%;
       margin-top: 10px;
-      /* rolagem horizontal ativada em container externo */
       min-width: 600px;
-      /* para permitir scroll */
     }
 
     th {
@@ -57,16 +55,6 @@
       background-color: #fff1ba;
     }
 
-    input[type="text"],
-    select {
-      margin-right: 10px;
-      padding: 6px;
-      min-width: 120px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      font-size: 14px;
-    }
-
     button {
       padding: 6px 12px;
       background-color: #d4af37;
@@ -81,117 +69,6 @@
     button:hover {
       background-color: #c19e2d;
     }
-
-    #filtros,
-    #busca,
-    #formAdicionar {
-      margin-top: 20px;
-    }
-
-    /* Para a lista de filtros extras */
-    #listaFiltrosExtras {
-      margin-top: 15px;
-    }
-
-    .filtroExtra {
-      margin-bottom: 8px;
-    }
-
-    .removeFiltro {
-      margin-left: 5px;
-      background: transparent;
-      border: none;
-      color: #b30000;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    /* RESPONSIVO */
-    @media (max-width: 768px) {
-      body {
-        padding: 10px;
-      }
-
-      #filtros,
-      #busca,
-      #formAdicionar {
-        display: flex;
-        flex-direction: column;
-      }
-
-      #filtros label,
-      #busca label {
-        margin-bottom: 4px;
-        font-size: 14px;
-      }
-
-      #filtros select,
-      #busca input,
-      #formAdicionar input,
-      #formAdicionar select {
-        margin: 0 0 12px 0 !important;
-        min-width: auto;
-        width: 100%;
-        font-size: 16px;
-        padding: 10px;
-      }
-
-      #btnAdicionarFiltroExtra {
-        width: 100%;
-        margin-top: 10px;
-      }
-
-      #listaFiltrosExtras .filtroExtra {
-        display: flex;
-        flex-direction: column;
-      }
-
-      #listaFiltrosExtras select {
-        width: 100% !important;
-        margin-bottom: 6px;
-        font-size: 16px;
-        padding: 8px;
-      }
-
-      .removeFiltro {
-        align-self: flex-start;
-        font-size: 20px;
-        margin: 0 0 12px 0;
-      }
-
-      table {
-        display: block;
-        overflow-x: auto;
-        min-width: 100%;
-        margin-top: 15px;
-      }
-
-      th,
-      td {
-        white-space: nowrap;
-        font-size: 14px;
-      }
-
-      td.editavel {
-        font-size: 14px;
-        padding: 6px;
-      }
-
-      button {
-        font-size: 16px;
-        padding: 10px;
-      }
-
-      #formAdicionar {
-        flex-wrap: wrap;
-      }
-
-      #formAdicionar input,
-      #formAdicionar select {
-        width: 100%;
-        margin-bottom: 10px;
-      }
-    }
   </style>
 </head>
 
@@ -201,23 +78,18 @@
 
   <input type="file" id="inputExcel" accept=".xlsx, .xls" />
   <button onclick="exportarExcel()">Exportar Atualizado</button>
+  <button onclick="resetarAlteracoes()" style="background:#b30000;color:white;">Nova Pesquisa / Resetar</button>
 
   <div id="filtros">
     <h3>Filtros:</h3>
     <label for="filtroResumoPatio">ResumoPátio:</label>
-    <select id="filtroResumoPatio">
-      <option value="">Todos</option>
-    </select>
+    <select id="filtroResumoPatio"><option value="">Todos</option></select>
 
     <label for="filtroPatio">Pátio:</label>
-    <select id="filtroPatio">
-      <option value="">Todos</option>
-    </select>
+    <select id="filtroPatio"><option value="">Todos</option></select>
 
     <label for="filtroCor">Cor:</label>
-    <select id="filtroCor">
-      <option value="">Todas</option>
-    </select>
+    <select id="filtroCor"><option value="">Todos</option></select>
 
     <label for="filtroLoja">Loja (Sim):</label>
     <select id="filtroLoja">
@@ -272,7 +144,7 @@
       <option value="Sim">Sim</option>
       <option value="" selected>Vazio</option>
     </select>
-    <select id="novoPublicado" style="margin-left:10px;">
+    <select id="novoPublicado">
       <option value="S">S</option>
       <option value="N" selected>N</option>
     </select>
@@ -281,6 +153,27 @@
 
   <script>
     let dadosCarros = [];
+
+    /* === CARREGA DO LOCALSTORAGE AUTOMATICAMENTE === */
+    if (localStorage.getItem("estoqueCarros")) {
+      dadosCarros = JSON.parse(localStorage.getItem("estoqueCarros"));
+      setTimeout(() => {
+        popularFiltros();
+        atualizarTabela();
+      }, 200);
+    }
+
+    function salvarLocal() {
+      localStorage.setItem("estoqueCarros", JSON.stringify(dadosCarros));
+    }
+
+    /* === RESETAR ALTERAÇÕES === */
+    function resetarAlteracoes() {
+      if (confirm("Deseja realmente apagar todas as alterações e iniciar nova pesquisa?")) {
+        localStorage.removeItem("estoqueCarros");
+        location.reload();
+      }
+    }
 
     document.getElementById('inputExcel').addEventListener('change', function (e) {
       const reader = new FileReader();
@@ -302,13 +195,13 @@
           'Publicado': (carro['Publicado'] || carro['publicado'] || 'N').toUpperCase() === 'S' ? 'S' : 'N'
         }));
 
+        salvarLocal();
         popularFiltros();
         atualizarTabela();
       };
       reader.readAsArrayBuffer(e.target.files[0]);
     });
 
-    // Preenche selects fixos
     function popularFiltros() {
       function unicos(campo) {
         return [...new Set(dadosCarros.map(c => c[campo]).filter(Boolean))].sort();
@@ -333,9 +226,7 @@
       select.onchange = atualizarTabela;
     }
 
-    // Lista filtros extras dinâmicos
     const listaFiltrosExtras = document.getElementById('listaFiltrosExtras');
-
     document.getElementById('btnAdicionarFiltroExtra').addEventListener('click', () => {
       adicionarFiltroExtra();
     });
@@ -364,7 +255,6 @@
           opt.textContent = v;
           selectVal.appendChild(opt);
         });
-        // Opção vazio
         const optVazio = document.createElement('option');
         optVazio.value = '';
         optVazio.textContent = 'Vazio';
@@ -380,15 +270,12 @@
         atualizarTabela();
       };
 
-      selectValor.onchange = () => {
-        atualizarTabela();
-      };
+      selectValor.onchange = atualizarTabela;
 
       const btnRemover = document.createElement('button');
       btnRemover.textContent = '✖';
       btnRemover.type = 'button';
-      btnRemover.className = 'removeFiltro';
-      btnRemover.title = 'Remover filtro extra';
+      btnRemover.style.marginLeft = "5px";
       btnRemover.onclick = () => {
         div.remove();
         atualizarTabela();
@@ -410,7 +297,6 @@
       const filtroPublicado = document.getElementById('filtroPublicado').value;
       const textoBusca = document.getElementById('campoBusca').value.toLowerCase();
 
-      // Coleta filtros extras (array)
       const filtrosExtras = [];
       document.querySelectorAll('#listaFiltrosExtras .filtroExtra').forEach(div => {
         const campo = div.querySelector('select:nth-child(1)').value;
@@ -422,18 +308,15 @@
       tbody.innerHTML = '';
 
       const filtrado = dadosCarros.filter(carro => {
-        // Filtros fixos (AND)
         if (filtroResumoPatio && carro['ResumoPátio'] !== filtroResumoPatio) return false;
         if (filtroPatio && carro['Pátio'] !== filtroPatio) return false;
         if (filtroCor && carro['Cor'] !== filtroCor) return false;
 
-        // Loja: considerar "Sim", "Vazio" ou todos
         if (filtroLoja === 'Sim' && carro['Loja'] !== 'Sim') return false;
         if (filtroLoja === 'Vazio' && carro['Loja'] !== '') return false;
 
         if (filtroPublicado && carro['Publicado'] !== filtroPublicado) return false;
 
-        // Busca texto em várias colunas
         if (textoBusca) {
           const buscaOk =
             carro['ResumoPátio'].toLowerCase().includes(textoBusca) ||
@@ -448,11 +331,8 @@
           if (!buscaOk) return false;
         }
 
-        // Agora o filtro extra: se não tem filtro extra, tudo ok
-        // Se tem filtros extras, carro deve satisfazer pelo menos 1 filtro (OU)
         if (filtrosExtras.length > 0) {
           const passaAlgum = filtrosExtras.some(fil => {
-            // campo igual ao valor (considerando '' como vazio)
             return (carro[fil.campo] || '') === fil.valor;
           });
           if (!passaAlgum) return false;
@@ -479,7 +359,6 @@
         tbody.appendChild(tr);
       });
 
-      // Evento para alternar "Sim"/"" na Loja e "S"/"N" no Publicado
       document.querySelectorAll('td.editavel').forEach(cell => {
         cell.onclick = () => {
           const idx = cell.getAttribute('data-index');
@@ -490,6 +369,8 @@
           } else if (campo === 'Publicado') {
             dadosCarros[idx]['Publicado'] = dadosCarros[idx]['Publicado'] === 'S' ? 'N' : 'S';
           }
+
+          salvarLocal();
           atualizarTabela();
         };
       });
@@ -517,6 +398,7 @@
       };
 
       dadosCarros.push(novo);
+      salvarLocal();
       popularFiltros();
       atualizarTabela();
       this.reset();
@@ -525,12 +407,12 @@
     function excluirCarro(index) {
       if (confirm("Tem certeza que deseja excluir este carro?")) {
         dadosCarros.splice(index, 1);
+        salvarLocal();
         atualizarTabela();
       }
     }
 
     function exportarExcel() {
-      // Cria cópia com todas as colunas
       const dadosExportar = dadosCarros.map(carro => ({
         'ResumoPátio': carro['ResumoPátio'],
         'Pátio': carro['Pátio'],
@@ -552,5 +434,4 @@
   </script>
 
 </body>
-
 </html>
